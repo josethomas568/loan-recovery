@@ -126,3 +126,9 @@ def test_shuffled_recovery_gives_no_ranking(big, tmp_path):
     run("Rscript", "R/02_recovery_model.R", tmp_path / "d", tmp_path / "r", "valid")
     e = pd.read_csv(tmp_path / "r/recovery_valid.csv").set_index("measure").value
     assert abs(e.auc - .5) < .02
+
+
+def test_auc_with_large_counts():
+    """The product of the two group sizes is above the R integer limit (found Dec 28 on the real data)."""
+    o = run("Rscript", "-e", 'source("R/functions.R"); y <- rep(0:1, each=1e5); cat(auc(y, y), auc(y, rep(1:2, 1e5)))')
+    assert o.split()[-2:] == ["1", "0.5"]

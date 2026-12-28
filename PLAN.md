@@ -71,3 +71,5 @@ Applicants are assigned at random to the current rule or the tighter rule. Main 
 ## 9. Changes
 - December 28, 2026, before the data was opened: added the hindsight limit and the interest limit. No pass mark changed.
 - December 28, 2026: Jose approved the plan.
+- December 28, 2026, after validation: the planned recovery model does not meet marks 1, 2 and 4 on the 2016 accounts. **Not planned:** we added `python/flat_price.py` to find the cause, and a boosted-tree model as a check. The 2017 final test is **not used**. No pass mark changed.
+- December 28, 2026: corrected an integer overflow in `auc()`. It made the strategy AUC empty. No other number changed.

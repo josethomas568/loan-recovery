@@ -50,7 +50,7 @@ predict_recovery <- function(m, new) {
 }
 
 auc <- function(y, s) {
-  r <- rank(s); n1 <- sum(y); n0 <- length(y) - n1
+  r <- rank(s); n1 <- as.numeric(sum(y)); n0 <- length(y) - n1  # as.numeric: large counts overflow integers
   (sum(r[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
 }
 rmse <- function(a, b) sqrt(mean((a - b)^2))

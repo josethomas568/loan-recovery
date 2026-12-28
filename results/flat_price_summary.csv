@@ -1,0 +1,5 @@
+measure,value
+lgbm_auc_valid,0.597889107565067
+r2_quarter,0.022432635054116745
+r2_borrower,0.014293658978995483
+median_share_within_1_point,0.6504415684071336
