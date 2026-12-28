@@ -1,0 +1,8 @@
+#!/bin/bash
+# ./run.sh RAW_FILE DATA_DIR RESULTS_DIR [--sim]   (the final test is NOT part of this script)
+set -e; cd "$(dirname "$0")"
+python3 python/prepare.py "$1" "$2" $4
+Rscript R/02_recovery_model.R "$2" "$3" valid
+python3 python/check_recovery.py "$2" "$3"
+Rscript R/03_strategy.R "$2" "$3"
+Rscript R/04_ab_design.R "$3"
