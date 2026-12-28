@@ -2,7 +2,7 @@
 
 Which charged-off loans pay money back, and which approval rule balances volume and loss? Lending Club loans, 2.26 million rows. December 28, 2026, version 3.
 
-**Dashboard:** `dashboard/index.html` (one file; open it in a browser). Monthly volume, 12-month charge-offs, loss by age, recovery and cut-off cost, with filters for term and grade.
+**[Open the live dashboard](https://josethomas568.github.io/loan-recovery/dashboard/)** (one file, `dashboard/index.html`). Monthly volume, 12-month charge-offs, loss by age, recovery and cut-off cost, with filters for term and grade.
 
 ## Main result: who pays clearly more than the common rate?
 
