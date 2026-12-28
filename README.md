@@ -1,8 +1,26 @@
 # Personal-loan recoveries and approval strategy
 
-Which charged-off loans pay money back, and which approval rule balances volume and loss? Lending Club loans, 2.26 million rows. December 28, 2026, **first draft**. The 2017 final test is reserved and **not used yet**, so the recovery results are validation results.
+Which charged-off loans pay money back, and which approval rule balances volume and loss? Lending Club loans, 2.26 million rows. December 28, 2026, version 2.
 
-## Results
+## Main result: who pays clearly more than the common rate?
+
+A small group pays more than 25% of the balance. In 2017 it was 9.8% of the charged-off accounts, and it brought 35% of the recovered dollars. An R model, frozen before the test, scored 72,710 accounts charged off in 2017, one time:
+
+| Pass mark, set before the test | Result | |
+|---|---|---|
+| H1. AUC at least 0.58 | 0.598 | Passed |
+| H2. Top 20% of scores hold at least 27% of the high payers | 28.5% (95% interval 27.5% to 29.5%) | Passed |
+| H3. AUC 0.02 better than "smallest balance first" | 0.048 better (0.039 to 0.056) | Passed |
+| H4. Predicted number within 20% of the actual number | 37% too low | **Failed** |
+| H5. Python gives the same coefficients | difference below 0.00001 | Passed |
+
+**The order is useful but weak. The level is wrong.** The share of high payers went up from 6.4% in 2016 to 9.8% in 2017, and the model could not know this. It needs a regular level correction before anyone uses its probabilities.
+
+![High payers](figures/high_payer_final.png)
+
+After the test (not planned): the top fifth recovered 11.7 cents for each dollar of balance, against 10.1 cents for all accounts. New York had almost twice the average share in development, but was only a little above the others in 2017.
+
+## How we got here: the first version
 
 **1. The borrower tells us very little about the recovery.** On 45,905 accounts charged off in 2016, the planned two-part model did not beat a simple average by grade (dollar error 0.1% worse). Its AUC for "any recovery" is 0.599. A boosted-tree model gives 0.598.
 
@@ -24,7 +42,9 @@ The rejected loans still returned 5 to 6 cents for each dollar. So a tighter rul
 
 **4. A/B test design:** 46,860 booked loans per group, to find a fall in 12-month charge-offs from 1.84% to 1.57% with 90% power.
 
-## Pass marks (set before the file was opened)
+## First-version pass marks (set before the file was opened)
+
+The first recovery model did not get a final test. The 2017 accounts were used for the second version only.
 
 | Mark | Validation, 2016 | Result |
 |---|---|---|
@@ -35,14 +55,14 @@ The rejected loans still returned 5 to 6 cents for each dollar. So a tighter rul
 | 5. Python fit equals R fit | largest difference below 0.00001 | Met |
 | 6. Model beats sub-grade at 10% | 14.6 against 16.8 cents of loss per rejected dollar | **Failed** (this is the planned test) |
 
-Marks 1 to 4 are official only on the 2017 accounts.
 
 ## Limits
+- State is a location input. Collection use needs a legal review for fair treatment.
 - One snapshot (March 2019): no charge-off date and no recovery dates. The estimated date agrees with the last payment date within one month for 96% of accounts with no recovery.
 - Approved loans only. Hindsight: the development outcomes were complete only in 2019.
 - Association, not cause. "Debt sale" is an inference.
 
 ## Run
-`python3 -m pytest tests` (simulated loans, 15 tests). `./run.sh accepted_2007_to_2018Q4.csv.gz data/real results`. The final test is a separate command. Read `PLAN.md` for the method. The raw file (Kaggle, `wordsforthewise/lending-club`) is not in this repository.
+`python3 -m pytest tests` (simulated loans, 17 tests). `./run.sh accepted_2007_to_2018Q4.csv.gz data/real results`. The final test is a separate command and stops if it was already used. Read `PLAN.md` for the method. The raw file (Kaggle, `wordsforthewise/lending-club`) is not in this repository.
 
 Needs R (data.table, ggplot2) and Python (duckdb, pandas, statsmodels, scikit-learn, lightgbm, pytest).

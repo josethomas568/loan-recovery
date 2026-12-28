@@ -92,3 +92,4 @@ Applicants are assigned at random to the current rule or the tighter rule. Main 
 - December 28, 2026, after validation: the planned recovery model does not meet marks 1, 2 and 4 on the 2016 accounts. **Not planned:** we added `python/flat_price.py` to find the cause, and a boosted-tree model as a check. The 2017 final test is **not used**. No pass mark changed.
 - December 28, 2026: corrected an integer overflow in `auc()`. It made the strategy AUC empty. No other number changed.
 - December 28, 2026: added section 10 before the 2017 accounts were used. The 2017 test moves from the first model to the second.
+- December 28, 2026, 23:15 UTC: final test used, one time. H1, H2, H3 and H5 passed. **H4 failed:** 9.8% high payers, 6.2% predicted. `python/check_final.py` was written after the test; its extra numbers are not planned.
