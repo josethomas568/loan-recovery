@@ -1,6 +1,6 @@
 # Plan: recoveries and approval strategy for personal loans
 
-Written December 28, 2026, **before the Lending Club file was opened for this project.** Status: DRAFT until the field check (section 3) is done and Jose approves it. After that, each change is recorded in section 9 with its date and reason.
+Written December 28, 2026, **before the Lending Club file was opened for this project.** Status: **APPROVED by Jose on December 28, 2026, 2:50 PM Pacific, before the file was opened.** Each later change is recorded in section 9 with its date and reason.
 
 ## 1. Question
 1. Which charged-off personal loans pay money back, and how much?
@@ -70,3 +70,4 @@ Applicants are assigned at random to the current rule or the tighter rule. Main 
 
 ## 9. Changes
 - December 28, 2026, before the data was opened: added the hindsight limit and the interest limit. No pass mark changed.
+- December 28, 2026: Jose approved the plan.
