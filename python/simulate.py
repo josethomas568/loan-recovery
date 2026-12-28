@@ -47,6 +47,7 @@ def simulate(n=120_000, seed=1, high_payers=True):
     rec = np.where(co & (g.random(n) < 1 / (1 + np.exp(-x1))), rr * bal, 0) / .82
     rec = np.where(co & settle, g2.uniform(.3, .6, n) * bal / .82, rec)
     status = np.where(co, "Charged Off", np.where(age >= term, "Fully Paid", "Current"))
+    lag = g2.integers(0, 13, n); sd = pd.PeriodIndex([p + int(m) for p, m in zip(issue, k + 6 + lag)], freq="M").strftime("%b-%Y")
     f = lambda a: np.round(a, 6)
     d = pd.DataFrame(dict(
         id=np.arange(1, n + 1).astype(str), issue_d=issue.strftime("%b-%Y"), term=[f" {t} months" for t in term],
@@ -60,7 +61,7 @@ def simulate(n=120_000, seed=1, high_payers=True):
         recoveries=f(rec), collection_recovery_fee=f(rec * .18),
         emp_length=g2.choice(["10+ years", "2 years", None], n), verification_status=g2.choice(["Verified", "Not Verified"], n),
         addr_state=state, open_acc=g2.poisson(11, n), mort_acc=g2.poisson(1.6, n), pub_rec=g2.poisson(.2, n),
-        tot_cur_bal=g2.gamma(1.5, 9e4, n).round()))
+        settlement_date=np.where(co & settle, sd, None), tot_cur_bal=g2.gamma(1.5, 9e4, n).round()))
     return pd.concat([d, pd.DataFrame({"id": ["Total amount funded in policy code 1: 0"]})], ignore_index=True)
 
 

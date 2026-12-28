@@ -86,6 +86,20 @@ Applicants are assigned at random to the current rule or the tighter rule. Main 
 
 **Limits:** state is a location input. For collection work, a legal review for fair treatment is necessary before use. The hindsight limit in this plan also applies.
 
+## 11. Third version: two improvements (written December 28, 2026, after the 2017 test; NOT planned at the start)
+**A. Level correction.** Mark H4 failed and stays failed. The 2017 accounts are used again here, so this is not a new test.
+- We forecast the share of high payers for each charge-off quarter, at the start of the quarter, and compare four methods:
+  1. Fixed: the average of all quarters that ended at least 15 months earlier.
+  2. Last complete quarter: the newest quarter that ended at least 15 months earlier.
+  3. Early signs: settlements signed within 3 months after charge-off, in the quarter two quarters earlier. We multiply by the ratio of high payers to early settlements in the four newest complete quarters.
+  4. Hindsight: the true share in the quarter before. A lender cannot have it. It shows the best possible case.
+- Measure: average absolute error in percentage points, and predicted / actual. We choose nothing on 2017: all four methods are reported.
+
+**B. Application data plus sub-grade.** Outcome: charge-off within 24 months. Fit on 36-month loans issued January 2012 to August 2013, whose outcomes were known in August 2015. Compare on loans issued September 2013 to August 2015. Loans issued September 2015 to February 2017 are reserved. We use them only if a form clearly beats the sub-grade at a 10% cut.
+- **Result, December 28:** no form does. The reserved loans are **not used**.
+
+**Result of part A, December 28:** no realistic method corrects the level. For 2017 the predicted / actual ratio is 0.48 (fixed), 0.57 (last complete quarter) and 0.68 (early signs). Even the hindsight method gives 0.89. The early-signs method was also far too high in 2015 and early 2016. The dashboard alarm rule was made after this and is not tested: it is on in 11 of 16 quarters.
+
 ## 9. Changes
 - December 28, 2026, before the data was opened: added the hindsight limit and the interest limit. No pass mark changed.
 - December 28, 2026: Jose approved the plan.
@@ -93,3 +107,4 @@ Applicants are assigned at random to the current rule or the tighter rule. Main 
 - December 28, 2026: corrected an integer overflow in `auc()`. It made the strategy AUC empty. No other number changed.
 - December 28, 2026: added section 10 before the 2017 accounts were used. The 2017 test moves from the first model to the second.
 - December 28, 2026, 23:15 UTC: final test used, one time. H1, H2, H3 and H5 passed. **H4 failed:** 9.8% high payers, 6.2% predicted. `python/check_final.py` was written after the test; its extra numbers are not planned.
+- December 28, 2026: added section 11. Part A was written before its forecast was calculated, but the quarterly shares for 2017 were already seen.

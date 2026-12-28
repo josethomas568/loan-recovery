@@ -1,6 +1,8 @@
 # Personal-loan recoveries and approval strategy
 
-Which charged-off loans pay money back, and which approval rule balances volume and loss? Lending Club loans, 2.26 million rows. December 28, 2026, version 2.
+Which charged-off loans pay money back, and which approval rule balances volume and loss? Lending Club loans, 2.26 million rows. December 28, 2026, version 3.
+
+**Dashboard:** `dashboard/index.html` (one file; open it in a browser). Monthly volume, 12-month charge-offs, loss by age, recovery and cut-off cost, with filters for term and grade.
 
 ## Main result: who pays clearly more than the common rate?
 
@@ -14,11 +16,24 @@ A small group pays more than 25% of the balance. In 2017 it was 9.8% of the char
 | H4. Predicted number within 20% of the actual number | 37% too low | **Failed** |
 | H5. Python gives the same coefficients | difference below 0.00001 | Passed |
 
-**The order is useful but weak. The level is wrong.** The share of high payers went up from 6.4% in 2016 to 9.8% in 2017, and the model could not know this. It needs a regular level correction before anyone uses its probabilities.
+**The order is useful but weak. The level is wrong.** The share of high payers went up from 6.4% in 2016 to 9.8% in 2017, and the model could not know this. Do not use its probabilities.
 
 ![High payers](figures/high_payer_final.png)
 
 After the test (not planned): the top fifth recovered 11.7 cents for each dollar of balance, against 10.1 cents for all accounts. New York had almost twice the average share in development, but was only a little above the others in 2017.
+
+## Two improvements that did not work (added after the test)
+
+**Level correction.** We forecast the 2017 share with only what a lender knew then. High payers appear late, so every realistic method was too low:
+
+| Method | Predicted / actual, 2017 |
+|---|---|
+| Average of complete quarters | 0.48 |
+| Last complete quarter | 0.57 |
+| Early settlements | 0.68 |
+| Previous quarter, with hindsight (not possible in practice) | 0.89 |
+
+**Application data plus sub-grade.** Fit on loans issued to August 2013, checked on 379,305 loans issued September 2013 to August 2015. AUC 0.689 against 0.686 for the sub-grade alone. At a 10% cut it removed slightly less loss: 14.6 against 15.0 cents for each rejected dollar (95% interval of the difference: 0.1 to 0.7 cents less). LightGBM gives the same answer. So the sub-grade already holds the useful application data. The 468,657 loans reserved for a new test are not used.
 
 ## How we got here: the first version
 
@@ -63,6 +78,6 @@ The first recovery model did not get a final test. The 2017 accounts were used f
 - Association, not cause. "Debt sale" is an inference.
 
 ## Run
-`python3 -m pytest tests` (simulated loans, 17 tests). `./run.sh accepted_2007_to_2018Q4.csv.gz data/real results`. The final test is a separate command and stops if it was already used. Read `PLAN.md` for the method. The raw file (Kaggle, `wordsforthewise/lending-club`) is not in this repository.
+`python3 -m pytest tests` (simulated loans, 20 tests). `./run.sh accepted_2007_to_2018Q4.csv.gz data/real results`. The final test is a separate command and stops if it was already used. Read `PLAN.md` for the method. The raw file (Kaggle, `wordsforthewise/lending-club`) is not in this repository.
 
 Needs R (data.table, ggplot2) and Python (duckdb, pandas, statsmodels, scikit-learn, lightgbm, pytest).

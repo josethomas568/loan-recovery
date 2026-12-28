@@ -44,7 +44,7 @@ def loan(**k):
              sub_grade="C2", purpose="other", home_ownership="RENT", annual_inc=60000, dti=15, fico_range_low=690,
              inq_last_6mths=0, delinq_2yrs=0, revol_util="50%", total_pymnt=4500, total_rec_prncp=2500,
              total_rec_int=1000, total_rec_late_fee=0, recoveries=1000, collection_recovery_fee=180, addr_state="NY", emp_length="2 years",
-             verification_status="Verified", open_acc=9, mort_acc=1, pub_rec=0, tot_cur_bal=50000)
+             verification_status="Verified", open_acc=9, mort_acc=1, pub_rec=0, tot_cur_bal=50000, settlement_date="Jul-2015")
     return {**b, **k}
 
 
@@ -170,3 +170,30 @@ def test_final_stops_if_the_model_is_not_the_frozen_one(settled, tmp_path):
     p = tmp_path / "high_payer_coefficients.csv"; c = pd.read_csv(p); c.loc[1, "estimate"] += .01; c.to_csv(p, index=False)
     run("Rscript", "R/06_high_payer.R", t / "d", tmp_path, "final", ok=False)
     assert not (tmp_path / "FINAL_TEST_USED.txt").exists()
+
+
+def test_level_forecast_uses_no_future_data():
+    import level_forecast as lf
+    q = pd.period_range("2013Q1", "2017Q4", freq="Q"); g = pd.DataFrame({"n": 1000, "high": 50, "early": 20}, index=q)
+    f = lf.forecast(g).set_index("quarter")
+    assert np.allclose(f[["fixed", "last_complete", "early_signs", "hindsight"]], .05)   # constant share: every method is exact
+    h = g.copy(); h.loc[q > pd.Period("2015Q3"), "high"] = 900; h.loc[q > pd.Period("2016Q3"), "early"] = 900
+    k = lf.forecast(h).set_index("quarter")                                              # 2017Q1 may use high to 2015Q3, early to 2016Q3
+    assert np.allclose(k.loc["2017Q1", ["fixed", "last_complete", "early_signs"]].astype(float), .05)
+
+
+def test_reserved_loans_are_not_used_for_approval(settled, tmp_path):
+    d = pd.read_csv(settled / "d/approval24.csv")
+    run("Rscript", "R/08_approval_combined.R", settled / "d", tmp_path / "a")
+    (tmp_path / "d").mkdir(); d.loc[d.part == "fresh", ["bad24", "co_dollars", "fico"]] = [True, 9e6, 600]
+    d.to_csv(tmp_path / "d/approval24.csv", index=False); run("Rscript", "R/08_approval_combined.R", tmp_path / "d", tmp_path / "b")
+    a, b = (pd.read_csv(tmp_path / x / "approval_forms_valid.csv") for x in "ab"); assert a.equals(b)
+    c = a.set_index("form").loc["combined"]                 # in the simulation the sub-grade is noisy, so application data must help
+    assert c.auc_model > c.auc_sub + .01 and c.diff_low > 0
+
+
+def test_dashboard_cubes(tmp_path):
+    con, _ = tables(pd.DataFrame([loan(), loan(id="2", loan_status="Current", total_pymnt=3500, recoveries=0, collection_recovery_fee=0, issue_d="Feb-2014")]), tmp_path)
+    a = dict(con.execute("SELECT mob, l / f FROM dash_age").fetchall())
+    assert a[15] == 0 and a[18] == .375 and max(a) == 42    # 7,500 of 20,000 from month 16
+    assert con.execute("SELECT sum(n), sum(f), sum(l12) FROM dash_month").fetchone() == (2, 20000, 0)

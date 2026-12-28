@@ -14,7 +14,7 @@ REQUIRED = """id issue_d term loan_status application_type policy_code loan_amnt
 int_rate grade sub_grade purpose home_ownership annual_inc dti fico_range_low inq_last_6mths delinq_2yrs
 revol_util total_pymnt total_rec_prncp total_rec_int total_rec_late_fee recoveries
 collection_recovery_fee addr_state emp_length verification_status open_acc mort_acc pub_rec
-tot_cur_bal""".split()
+tot_cur_bal settlement_date""".split()
 
 
 def build(raw, sim=False):
@@ -26,6 +26,7 @@ def build(raw, sim=False):
     if missing:
         raise SystemExit(f"STOP: missing columns {missing}")
     con.execute(SQL.read_text())
+    con.execute(SQL.with_name("02_improvements.sql").read_text())
     q = lambda s: con.execute(s).fetchone()[0]
     n = q("SELECT count(*) FROM loans")
     c = {
@@ -61,7 +62,7 @@ def main():
     (out / "field_check.json").write_text(json.dumps(rep, indent=1))
     if not all(rep["pass"].values()):
         raise SystemExit("STOP: a check failed. Find the cause; do not skip rows.")
-    for t in ("charged_off", "strategy", "vintage"):
+    for t in ("charged_off", "strategy", "vintage", "approval24", "settle", "dash_month", "dash_age"):
         con.execute(f"COPY {t} TO '{out / (t + '.csv')}' (HEADER)")
 
 

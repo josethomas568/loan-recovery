@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personal-loan risk dashboard</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e8e7e3;--line:#d9d8d3;--s1:#257de0;--s2:#f47230;--warn:#a34a00;
+--y1:#84b9f3;--y2:#6aabf1;--y3:#519ced;--y4:#338ced;--y5:#2370cd;--y6:#1757ac;--y7:#0e3d7e}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#2b2b2b;--line:#3a3a3a;--s1:#338ced;--s2:#e76624;--warn:#ffb27a;
+--y1:#1757ac;--y2:#1b64be;--y3:#2370cd;--y4:#338ced;--y5:#6aabf1;--y6:#9dc8f7;--y7:#cce3fd}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:28px 20px 48px}h1{font-size:25px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:16px;margin:0 0 2px}p{margin:0}.sub{color:var(--ink2);max-width:75ch}.sm{color:var(--ink2);font-size:13px}
+.filters{display:flex;gap:18px;flex-wrap:wrap;align-items:end;margin:22px 0 14px}label{font-size:13px;color:var(--ink2);display:grid;gap:4px}
+select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-width:150px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}.card{background:var(--card);border:1px solid var(--grid);border-radius:8px;padding:16px 18px;min-width:0}
+.tile b{display:block;font-size:26px;font-weight:600;letter-spacing:-.02em;margin:2px 0}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+h3{font-size:19px;margin:34px 0 12px}svg{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}svg text{font-size:12px;fill:var(--ink2)}svg .v{fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-top:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.alarm{color:var(--warn);font-weight:600}table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--grid)}th:first-child,td:first-child{text-align:left}th{color:var(--ink2);font-weight:500}
+details{margin-top:10px;font-size:13px}summary{cursor:pointer;color:var(--ink2)}.scroll{max-height:240px;overflow:auto}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);font-size:13px;padding:7px 10px;border-radius:6px;opacity:0;white-space:pre-line;z-index:9}
+@media(max-width:800px){#alarm th:nth-child(2),#alarm td:nth-child(2){display:none}svg text{font-size:15px}.tiles{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Personal-loan risk dashboard</h1>
+<p class="sub">Lending Club individual loans issued January 2012 to December 2018. Status in March 2019. Charge-off dates are estimates.</p>
+<div class="filters"><label>Term<select id="term"><option value="">All terms</option><option value="36">36 months</option><option value="60">60 months</option></select></label>
+<label>Grade<select id="grade"><option value="">All grades</option></select></label></div>
+<div class="tiles" id="tiles"></div>
+<div class="row"><section class="card"><h2>Loan dollars issued each month</h2><p class="sm">Million dollars, by issue month</p><div id="vol"></div></section>
+<section class="card"><h2>Charged off within 12 months</h2><p class="sm">Share of issued dollars, by issue month. The line stops in March 2018: later loans are too young.</p><div id="co"></div></section></div>
+<section class="card"><h2>Loss by loan age</h2><p class="sm">Charged-off balance as a share of issued dollars, before recoveries. One line for each issue year. Each line stops at the age of its youngest loan.</p><div id="age"></div>
+<details><summary>Show the numbers</summary><div class="scroll" id="agetab"></div></details></section>
+<h3>Recovery after charge-off</h3>
+<div class="row"><section class="card"><h2>High payers: actual share against early signs</h2><p class="sm">High payer = recovers more than 25% of the balance. Early signs = settlement signed within 3 months. By charge-off quarter.</p>
+<div class="key"><span><i style="background:var(--s1)"></i>High payers, final</span><span><i style="background:var(--s2)"></i>Early settlements</span></div><div id="hp"></div></section>
+<section class="card"><h2>Model test on 2017 accounts</h2><p class="sm">Share of high payers in each fifth of the model score. 72,710 accounts, one test.</p>
+<div class="key"><span><i style="background:var(--s1)"></i>Actual</span><span><i style="background:var(--s2)"></i>Predicted</span></div><div id="fif"></div>
+<p class="sm">The order is right. The level is 37% too low, so do not use the probabilities.</p></section></div>
+<section class="card"><h2>Alarm: is the level of high payers changing?</h2><p class="sm">The alarm shows when early settlements are at least 1.5 times the average of the four quarters before. <b>Weak point:</b> it is on in 11 of 16 quarters. It was right in 2017, but it was also on in 2014 and 2015, when the final share changed much less. It is an example, not a tested rule.</p><div class="scroll" id="alarm"></div></section>
+<h3>Approval cut-off</h3>
+<div class="row"><section class="card"><h2>Net loss after a tighter cut-off</h2><p class="sm">Share of kept loan dollars. 36-month loans issued January 2014 to August 2015.</p>
+<div class="key"><span><i style="background:var(--s1)"></i>Our model</span><span><i style="background:var(--s2)"></i>Lending Club sub-grade</span></div><div id="cut"></div></section>
+<section class="card"><h2>What a sub-grade cut-off costs</h2><p class="sm">Cash gain is all payments and recoveries, minus the loan amount. It is not discounted.</p><div id="cuttab"></div></section></div>
+<p class="sm" style="margin-top:22px">Limits: approved loans only; no marketing-channel field; association, not cause. Method and tests: PLAN.md in the repository.</p>
+</main><div id="tip"></div>
+<script>
+const D=/*DATA*/;
+const $=q=>document.querySelector(q),NS="http://www.w3.org/2000/svg",pc=(x,d=1)=>(100*x).toFixed(d)+"%",sum=(a,f)=>a.reduce((s,r)=>s+f(r),0);
+const MON="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),mname=m=>MON[+m.slice(5)-1]+" "+m.slice(0,4);
+[..."ABCDEFG"].forEach(g=>$("#grade").add(new Option("Grade "+g,g)));
+const tip=$("#tip");function show(e,t){tip.textContent=t;tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(6,Math.min(innerWidth-w-6,e.clientX+14))+"px";tip.style.top=Math.max(6,e.clientY-h-12)+"px"}
+const hide=()=>tip.style.opacity=0;
+function el(p,n,a,t){const e=document.createElementNS(NS,n);for(const k in a)k=="fill"||k=="stroke"?e.style[k]=a[k]:e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.append(e);return e}
+function nice(m){const p=10**Math.floor(Math.log10(m||1)),s=[.1,.2,.25,.5,1,2].map(k=>k*p).find(s=>m/s<=5)||p;return{step:s,max:Math.ceil(m/s-1e-9)*s}}
+function frame(id,W,H,max,fmt,R=14){const b=$(id);b.replaceChildren();const s=el(b,"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":b.parentElement.querySelector("h2").textContent}),n=nice(max),L=46,T=12,B=26,y=v=>H-B-(H-B-T)*v/n.max;
+ for(let v=0;v<=n.max+1e-9;v+=n.step){el(s,"line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:"var(--grid)"});el(s,"text",{x:L-7,y:y(v)+4,"text-anchor":"end"},fmt(v))}return{s,y,L,R,W,H,B,T}}
+const rate=max=>v=>nice(max).step*100%1>1e-6&&nice(max).step*100%1<1-1e-6?pc(v):pc(v,0);
+function hover(f,n,x,txt){const w=(f.W-f.L-f.R)/n,c=el(f.s,"line",{y1:f.T,y2:f.H-f.B,stroke:"var(--ink2)",opacity:0});const r=el(f.s,"rect",{x:f.L,y:0,width:f.W-f.L-f.R,height:f.H,fill:"transparent"});
+ const mv=e=>{const b=f.s.getBoundingClientRect(),px=(e.clientX-b.left)*f.W/b.width;let i=0,d=1e9;for(let k=0;k<n;k++){const q=Math.abs(x(k)-px);if(q<d){d=q;i=k}}c.setAttribute("x1",x(i));c.setAttribute("x2",x(i));c.setAttribute("opacity",.5);show(e,txt(i))};
+ r.addEventListener("pointermove",mv);r.addEventListener("pointerdown",mv);r.addEventListener("pointerleave",()=>{hide();c.setAttribute("opacity",0)})}
+const path=(p,x,y)=>p.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("");
+const years=(f,ms,x)=>ms.forEach((m,i)=>{if(m.endsWith("-01"))el(f.s,"text",{x:x(i),y:f.H-6,"text-anchor":"middle"},m.slice(0,4))});
+function table(id,h,rows){const t=document.createElement("table"),mk=(r,c)=>{const tr=document.createElement("tr");r.forEach(v=>{const d=document.createElement(c);d.innerHTML=v;tr.append(d)});t.append(tr)};mk(h,"th");rows.forEach(r=>mk(r,"td"));$(id).replaceChildren(t)}
+function draw(){const T=$("#term").value,G=$("#grade").value,ok=r=>(!T||r.term==T)&&(!G||r.g==G);
+ const by={};D.month.filter(ok).forEach(r=>{const b=by[r.m]??={m:r.m,n:0,f:0,fr:0,l:0,done:r.l12!=null};b.n+=r.n;b.f+=r.f;b.fr+=r.fr;b.l+=r.l12||0});
+ const M=D.months.map(m=>by[m]||{m,n:0,f:0,fr:0,l:0,done:m<="2018-03"}),yr=(a,b)=>M.filter(r=>r.m>=a&&r.m<=b),A=yr("2017-04","2018-03"),P=yr("2016-04","2017-03"),r12=a=>sum(a,r=>r.f)?sum(a,r=>r.l)/sum(a,r=>r.f):0,F=sum(M,r=>r.f);
+ const V=[["Loan dollars issued","$"+(F/1e9).toFixed(F<1e9?2:1)+" bn",sum(M,r=>r.n).toLocaleString("en-US")+" loans"],["Average interest rate",F?(sum(M,r=>r.fr)/F).toFixed(1)+"%":"-","weighted by dollars"],
+ ["Charged off in 12 months",pc(r12(A),2),"issued Apr 2017 to Mar 2018"],["Change from the year before",Math.abs(r12(A)-r12(P))<5e-5?"No change":(r12(A)>r12(P)?"+":"\u2212")+Math.abs(100*(r12(A)-r12(P))).toFixed(2)+" pts","it was "+pc(r12(P),2)]];
+ $("#tiles").innerHTML=V.map(v=>`<div class="card tile"><span class="sm">${v[0]}</span><b>${v[1]}</b><span class="sm">${v[2]}</span></div>`).join("");
+ {const f=frame("#vol",520,220,Math.max(...M.map(r=>r.f))/1e6,v=>v>=10||v==0?Math.round(v):+v.toFixed(1)),w=(520-f.L-f.R)/M.length,x=i=>f.L+w*(i+.5);M.forEach((r,i)=>el(f.s,"rect",{x:x(i)-w*.38,width:w*.76,y:f.y(r.f/1e6),height:f.H-f.B-f.y(r.f/1e6),fill:"var(--s1)"}));years(f,D.months,x);hover(f,M.length,x,i=>`${mname(M[i].m)}\n$${(M[i].f/1e6).toFixed(1)} million\n${M[i].n.toLocaleString("en-US")} loans`)}
+ {const Q=M.filter(r=>r.done),v=Q.map(r=>r.f?r.l/r.f:0),mx=Math.max(...v,.001),f=frame("#co",520,220,mx,rate(mx)),w=(520-f.L-f.R)/M.length,x=i=>f.L+w*(i+.5);el(f.s,"path",{d:path(v,x,f.y),stroke:"var(--s1)","stroke-width":2,fill:"none"});years(f,D.months,x);hover(f,Q.length,x,i=>`${mname(Q[i].m)}\n${pc(v[i],2)} charged off within 12 months`)}
+ {const Y={};D.age.filter(ok).forEach(r=>{const y=Y[r.y]??={},c=y[r.mob]??={l:0,f:0};c.l+=r.l;c.f+=r.f});
+  const S=Object.entries(Y).map(([y,o])=>{const full=Math.max(...Object.values(o).map(c=>c.f));return{y,p:Object.entries(o).filter(([,c])=>c.f>.999*full).map(([m,c])=>[+m,c.l/c.f])}}).filter(s=>s.p.length>1);
+  const mx=Math.max(...S.flatMap(s=>s.p.map(p=>p[1])),.001),xm=Math.max(...S.flatMap(s=>s.p.map(p=>p[0]))),NW=innerWidth<800,AW=NW?520:1060,f=frame("#age",AW,310,mx,rate(mx),60),x=m=>f.L+(AW-f.L-f.R)*m/xm;
+  for(let m=0;m<=xm;m+=NW?12:6)el(f.s,"text",{x:x(m),y:f.H-6,"text-anchor":"middle"},m?m:"0 months");const ends=[];
+  S.forEach(s=>{const c=`var(--y${s.y-2011})`;el(f.s,"path",{d:s.p.map((p,i)=>(i?"L":"M")+x(p[0]).toFixed(1)+" "+f.y(p[1]).toFixed(1)).join(""),stroke:c,"stroke-width":2.2,fill:"none"});const e=s.p.at(-1);el(f.s,"circle",{cx:x(e[0]),cy:f.y(e[1]),r:3.5,fill:c});ends.push({y:s.y,x:x(e[0])+8,v:f.y(e[1])+4})});
+  ends.sort((a,b)=>a.v-b.v).forEach((e,i)=>{for(const o of ends.slice(0,i))if(Math.abs(o.x-e.x)<34&&e.v-o.v<14)e.v=o.v+14;el(f.s,"text",{x:e.x,y:e.v,class:"v"},e.y)});
+  const ms=[...Array(xm/3+1).keys()].map(i=>i*3),at=(s,m)=>s.p.find(p=>p[0]==m)?.[1];hover(f,ms.length,i=>x(ms[i]),i=>`Age ${ms[i]} months\n`+S.filter(s=>at(s,ms[i])!=null).map(s=>`${s.y}: ${pc(at(s,ms[i]))}`).join("\n"));
+  table("#agetab",["Issue year",...ms.filter(m=>m%6==0&&m).map(m=>m+" mo.")],S.map(s=>[s.y,...ms.filter(m=>m%6==0&&m).map(m=>at(s,m)==null?"":pc(at(s,m)))]))}
+}
+$("#term").onchange=$("#grade").onchange=draw;draw();let ww=innerWidth<800;addEventListener("resize",()=>{if(ww!=innerWidth<800){ww=!ww;draw()}});
+{const Q=D.high,mx=Math.max(...Q.flatMap(q=>[q.high,q.early])),f=frame("#hp",520,230,mx,rate(mx)),x=i=>f.L+12+(520-f.L-f.R-24)*i/(Q.length-1);[["high","--s1"],["early","--s2"]].forEach(([k,c])=>{el(f.s,"path",{d:path(Q.map(q=>q[k]),x,f.y),stroke:`var(${c})`,"stroke-width":2,fill:"none"})});
+ Q.forEach((q,i)=>{if(q.q.endsWith("Q1"))el(f.s,"text",{x:x(i),y:f.H-6,"text-anchor":"middle"},q.q.slice(0,4))});hover(f,Q.length,x,i=>`${q2(Q[i].q)}\nHigh payers: ${pc(Q[i].high)}\nEarly settlements: ${pc(Q[i].early)}`);
+ table("#alarm",["Charge-off quarter","Accounts","Early settlements","Average, four quarters before","Alarm"],Q.map((q,i)=>{const p=Q.slice(Math.max(0,i-4),i),a=p.length==4?sum(p,r=>r.early*r.n)/sum(p,r=>r.n):null;return[q2(q.q),q.n.toLocaleString("en-US"),pc(q.early),a==null?"":pc(a),a!=null&&q.early>=1.5*a?'<span class="alarm">&#9650; Alarm</span>':""]}).reverse())}
+function q2(q){return"Q"+q.at(-1)+" "+q.slice(0,4)}
+{const f=frame("#fif",520,230,Math.max(...D.fifths.map(r=>r.actual)),v=>pc(v,0)),w=(520-f.L-f.R)/5;D.fifths.forEach((r,i)=>{[["actual","--s1",-1],["predicted","--s2",0]].forEach(([k,c,o])=>{const X=f.L+w*(i+.5)+(o?-35:2);const b=el(f.s,"rect",{x:X,width:33,y:f.y(r[k]),height:f.H-f.B-f.y(r[k]),rx:2,fill:`var(${c})`});b.addEventListener("pointermove",e=>show(e,`Fifth ${r.fifth}: ${k} ${pc(r[k])}`));b.addEventListener("pointerleave",hide);el(f.s,"text",{x:X+16.5,y:f.y(r[k])-4,"text-anchor":"middle",class:"v"},pc(r[k]))});el(f.s,"text",{x:f.L+w*(i+.5),y:f.H-6,"text-anchor":"middle"},["Top fifth","2","3","4","Bottom fifth"][i])})}
+{const a=D.cut.filter(r=>r.rule=="model"),b=D.cut.filter(r=>r.rule=="sub_grade"),f=frame("#cut",520,230,.0713,v=>pc(v,0)),x=k=>f.L+12+(520-f.L-f.R-24)*(1-k)/.3;[[a,"--s1"],[b,"--s2"]].forEach(([r,c])=>{el(f.s,"path",{d:r.map((p,i)=>(i?"L":"M")+x(p.dollars_kept)+" "+f.y(p.net_loss_rate)).join(""),stroke:`var(${c})`,"stroke-width":2,fill:"none"});r.forEach(p=>el(f.s,"circle",{cx:x(p.dollars_kept),cy:f.y(p.net_loss_rate),r:4,fill:`var(${c})`}))});
+ [0,.1,.2,.3].forEach(v=>el(f.s,"text",{x:x(1-v),y:f.H-6,"text-anchor":"middle"},v?pc(v,0):"0% rejected"));hover(f,a.length,i=>x(a[i].dollars_kept),i=>`${pc(1-a[i].dollars_kept)} of dollars rejected\nOur model: ${pc(a[i].net_loss_rate,2)}\nSub-grade: ${pc(b[i].net_loss_rate,2)}`);
+ table("#cuttab",["Dollars kept","Net loss","Cash return","Cash gain"],b.map(r=>[pc(r.dollars_kept),pc(r.net_loss_rate),pc(r.cash_return),"$"+Math.round(r.cash_gain_musd)+" M"]))}
+</script></body></html>
