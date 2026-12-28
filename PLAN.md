@@ -68,8 +68,27 @@ Applicants are assigned at random to the current rule or the tighter rule. Main 
 - Rejecting loans also removes their interest. We always show the cash return next to the loss.
 - Results show association, not cause.
 
+## 10. Second version: high payers (written December 28, 2026, before the 2017 accounts were used)
+**Why:** on validation, recovery followed the period and not the borrower. Jose agreed on December 28 to ask a new question and to keep the 2017 accounts for it. **The first model does not get a final test.** Its validation result (marks 1, 2 and 4 not met) is its last result.
+
+**Question.** Which charged-off accounts pay clearly more than the common rate?
+- **High payer:** net recovery above 25% of the balance. All common rates in 2013 to 2016 are below 15%. We chose 25% after we saw the 2013 to 2016 data. Limits of 20% and 30% give almost the same ranking (AUC 0.596 and 0.612).
+- **Known from 2013 to 2016:** 3.5% to 6.4% of accounts are high payers each year. 79% of them have a debt settlement flag. That flag is set after charge-off, so it is **not** an input.
+- **Model:** logistic regression in R. Inputs: section 6, plus state (pulled to the average for small states), employment length, income check, total debt, open accounts, mortgages and public records. This form was the best of three on 2016 (AUC 0.572, 0.601, 0.611). It is refitted on 2013 to 2016 and frozen in `results/high_payer_coefficients.csv`.
+- **Final test:** 72,710 accounts charged off in 2017. One time only.
+
+**Pass marks**
+- H1. AUC at least 0.58.
+- H2. The top 20% of accounts by score hold at least 27% of the high payers, and the 95% bootstrap interval is above 20%.
+- H3. AUC at least 0.02 better than a simple rule (smallest balance first), and the 95% interval of the difference is above zero.
+- H4. The predicted number of high payers is within 20% of the actual number. **We are not sure about this one:** the share rises each year, but 2017 accounts had less time to pay.
+- H5. A separate Python fit gives the same coefficients (within 0.00001).
+
+**Limits:** state is a location input. For collection work, a legal review for fair treatment is necessary before use. The hindsight limit in this plan also applies.
+
 ## 9. Changes
 - December 28, 2026, before the data was opened: added the hindsight limit and the interest limit. No pass mark changed.
 - December 28, 2026: Jose approved the plan.
 - December 28, 2026, after validation: the planned recovery model does not meet marks 1, 2 and 4 on the 2016 accounts. **Not planned:** we added `python/flat_price.py` to find the cause, and a boosted-tree model as a check. The 2017 final test is **not used**. No pass mark changed.
 - December 28, 2026: corrected an integer overflow in `auc()`. It made the strategy AUC empty. No other number changed.
+- December 28, 2026: added section 10 before the 2017 accounts were used. The 2017 test moves from the first model to the second.

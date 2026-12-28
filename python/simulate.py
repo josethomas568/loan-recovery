@@ -9,10 +9,11 @@ import pandas as pd
 
 TRUE_P = dict(const=0.4, log_balance=0.35, months_paid=0.02, fico=0.006)
 TRUE_R = dict(const=-2.0, owed_share=-0.8, home_mortgage=0.4)
+TRUE_H = dict(const=-2.6, NY=0.9, log_balance=-0.3)   # high payers
 SNAP = pd.Period("2019-03", "M")
 
 
-def simulate(n=120_000, seed=1):
+def simulate(n=120_000, seed=1, high_payers=True):
     g = np.random.default_rng(seed)
     issue = pd.PeriodIndex(pd.Period("2012-01", "M") + g.integers(0, 84, n))
     term = np.where(g.random(n) < .25, 60, 36)
@@ -38,7 +39,13 @@ def simulate(n=120_000, seed=1):
     x2 = TRUE_R["const"] + TRUE_R["owed_share"] * owed + TRUE_R["home_mortgage"] * (home == "MORTGAGE")
     mu = 1 / (1 + np.exp(-x2))
     rr = g.beta(mu * 6, (1 - mu) * 6)
+    # some accounts settle for 30 to 60% of the balance; the chance depends on state and balance (known answer)
+    g2 = np.random.default_rng(seed + 1000); state = g2.choice(["NY", "CA", "TX", "FL"], n, p=[.2, .3, .3, .2])
+    settle = high_payers & (g2.random(n) < 1 / (1 + np.exp(-(TRUE_H["const"] + TRUE_H["NY"] * (state == "NY") + TRUE_H["log_balance"] * (np.log(np.maximum(bal, 1)) - 9)))))
+    if high_payers:
+        rr = np.minimum(rr, .24)
     rec = np.where(co & (g.random(n) < 1 / (1 + np.exp(-x1))), rr * bal, 0) / .82
+    rec = np.where(co & settle, g2.uniform(.3, .6, n) * bal / .82, rec)
     status = np.where(co, "Charged Off", np.where(age >= term, "Fully Paid", "Current"))
     f = lambda a: np.round(a, 6)
     d = pd.DataFrame(dict(
@@ -50,7 +57,10 @@ def simulate(n=120_000, seed=1):
         home_ownership=home, annual_inc=inc, dti=dti, fico_range_low=fico, inq_last_6mths=g.poisson(.6, n),
         delinq_2yrs=g.poisson(.2, n), revol_util=(g.beta(2.2, 2, n) * 100).round(1),
         total_pymnt=f(inst * k + rec), total_rec_prncp=f(prn), total_rec_int=f(intr), total_rec_late_fee=0.0,
-        recoveries=f(rec), collection_recovery_fee=f(rec * .18)))
+        recoveries=f(rec), collection_recovery_fee=f(rec * .18),
+        emp_length=g2.choice(["10+ years", "2 years", None], n), verification_status=g2.choice(["Verified", "Not Verified"], n),
+        addr_state=state, open_acc=g2.poisson(11, n), mort_acc=g2.poisson(1.6, n), pub_rec=g2.poisson(.2, n),
+        tot_cur_bal=g2.gamma(1.5, 9e4, n).round()))
     return pd.concat([d, pd.DataFrame({"id": ["Total amount funded in policy code 1: 0"]})], ignore_index=True)
 
 

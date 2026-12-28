@@ -13,7 +13,8 @@ EXPECTED_LOANS = 2_260_668
 REQUIRED = """id issue_d term loan_status application_type policy_code loan_amnt funded_amnt installment
 int_rate grade sub_grade purpose home_ownership annual_inc dti fico_range_low inq_last_6mths delinq_2yrs
 revol_util total_pymnt total_rec_prncp total_rec_int total_rec_late_fee recoveries
-collection_recovery_fee""".split()
+collection_recovery_fee addr_state emp_length verification_status open_acc mort_acc pub_rec
+tot_cur_bal""".split()
 
 
 def build(raw, sim=False):

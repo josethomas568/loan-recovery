@@ -24,10 +24,18 @@ def tables(df, tmp):
 @pytest.fixture(scope="module")
 def big(tmp_path_factory):
     t = tmp_path_factory.mktemp("big")
-    raw = simulate.simulate(500_000, 7); raw.to_csv(t / "raw.csv", index=False)
+    raw = simulate.simulate(500_000, 7, high_payers=False); raw.to_csv(t / "raw.csv", index=False)
     run("python3", "python/prepare.py", t / "raw.csv", t / "d", "--sim")
     run("Rscript", "R/02_recovery_model.R", t / "d", t / "r", "valid")
     return t, raw
+
+
+@pytest.fixture(scope="module")
+def settled(tmp_path_factory):
+    t = tmp_path_factory.mktemp("settled")
+    simulate.simulate(500_000, 8).to_csv(t / "raw.csv", index=False)
+    run("python3", "python/prepare.py", t / "raw.csv", t / "d", "--sim")
+    return t
 
 
 def loan(**k):
@@ -35,7 +43,8 @@ def loan(**k):
              policy_code="1.0", loan_amnt=10000, funded_amnt=10000, installment=350, int_rate="13.5%", grade="C",
              sub_grade="C2", purpose="other", home_ownership="RENT", annual_inc=60000, dti=15, fico_range_low=690,
              inq_last_6mths=0, delinq_2yrs=0, revol_util="50%", total_pymnt=4500, total_rec_prncp=2500,
-             total_rec_int=1000, total_rec_late_fee=0, recoveries=1000, collection_recovery_fee=180)
+             total_rec_int=1000, total_rec_late_fee=0, recoveries=1000, collection_recovery_fee=180, addr_state="NY", emp_length="2 years",
+             verification_status="Verified", open_acc=9, mort_acc=1, pub_rec=0, tot_cur_bal=50000)
     return {**b, **k}
 
 
@@ -132,3 +141,32 @@ def test_auc_with_large_counts():
     """The product of the two group sizes is above the R integer limit (found Dec 28 on the real data)."""
     o = run("Rscript", "-e", 'source("R/functions.R"); y <- rep(0:1, each=1e5); cat(auc(y, y), auc(y, rep(1:2, 1e5)))')
     assert o.split()[-2:] == ["1", "0.5"]
+
+
+def test_high_payer_model(settled, tmp_path):
+    t = settled
+    cmd = ("Rscript", "R/06_high_payer.R", t / "d", tmp_path)
+    run(*cmd, "valid")
+    c = pd.read_csv(tmp_path / "high_payer_coefficients.csv").set_index("term")
+    assert abs(c.loc["log_balance", "estimate"] - simulate.TRUE_H["log_balance"]) < 4 * c.loc["log_balance", "se"]
+    e = pd.read_csv(tmp_path / "high_payer_states.csv").set_index("state").effect
+    assert e.idxmax() == "NY" and .6 < e.NY - e.drop("NY").mean() < 1.1   # true difference 0.9
+    import check_high_payer
+    assert check_high_payer.compare(t / "d", tmp_path)["diff"].max() < 1e-5
+    # 2017 accounts and settlement flags must not change the frozen model
+    d = pd.read_csv(t / "d/charged_off.csv", keep_default_na=False); k = d.part == "final"
+    d.loc[k, "rr"] = .9; d.loc[k, "state"] = "TX"; d["debt_settlement_flag"] = (pd.to_numeric(d.rr) > .25).astype(int)
+    (tmp_path / "d2").mkdir(); d.to_csv(tmp_path / "d2/charged_off.csv", index=False)
+    run("Rscript", "R/06_high_payer.R", tmp_path / "d2", tmp_path / "r2", "valid")
+    c2 = pd.read_csv(tmp_path / "r2/high_payer_coefficients.csv")
+    assert np.allclose(c.estimate, c2.estimate, atol=1e-10)
+    # one time only
+    run(*cmd, "final"); assert "already used" in run(*cmd, "final", ok=False)
+
+
+def test_final_stops_if_the_model_is_not_the_frozen_one(settled, tmp_path):
+    t = settled
+    run("Rscript", "R/06_high_payer.R", t / "d", tmp_path, "valid")
+    p = tmp_path / "high_payer_coefficients.csv"; c = pd.read_csv(p); c.loc[1, "estimate"] += .01; c.to_csv(p, index=False)
+    run("Rscript", "R/06_high_payer.R", t / "d", tmp_path, "final", ok=False)
+    assert not (tmp_path / "FINAL_TEST_USED.txt").exists()

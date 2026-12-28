@@ -17,7 +17,10 @@ WITH t AS (
     CAST(total_pymnt AS DOUBLE) AS total_pymnt, CAST(total_rec_prncp AS DOUBLE) AS rec_prncp,
     CAST(total_rec_int AS DOUBLE) AS rec_int, CAST(total_rec_late_fee AS DOUBLE) AS late_fee,
     CAST(recoveries AS DOUBLE) AS recoveries,
-    CAST(collection_recovery_fee AS DOUBLE) AS fee
+    CAST(collection_recovery_fee AS DOUBLE) AS fee,
+    trim(addr_state) AS state, trim(emp_length) AS emp_length, trim(verification_status) AS verification,
+    CAST(open_acc AS DOUBLE) AS open_acc, CAST(mort_acc AS DOUBLE) AS mort_acc,
+    CAST(pub_rec AS DOUBLE) AS pub_rec, CAST(tot_cur_bal AS DOUBLE) AS tot_cur_bal
   FROM raw WHERE regexp_matches(id, '^\d+$') AND loan_amnt IS NOT NULL
 ), d AS (
   SELECT *, loan_status LIKE '%Charged Off' AS is_co,
@@ -38,7 +41,8 @@ SELECT id, issue_d, co_date, date_diff('month', co_date, getvariable('snapshot')
   balance, funded, balance / funded AS owed_share, months_paid, term, int_rate, fico, dti, annual_inc,
   home_ownership, purpose, revol_util, inq, grade, net_recovery,
   least(1, greatest(0, net_recovery / balance)) AS rr,
-  net_recovery > balance AS over_balance
+  net_recovery > balance AS over_balance,
+  state, emp_length, verification, open_acc, mort_acc, pub_rec, tot_cur_bal
 FROM loans WHERE in_pop AND is_co AND balance > 0 ORDER BY id;
 
 -- net_loss is principal not repaid, less net recovery
