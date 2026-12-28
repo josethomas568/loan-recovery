@@ -64,7 +64,9 @@ Applicants are assigned at random to the current rule or the tighter rule. Main 
 ## Limits
 - Approved loans only: nothing is known about rejected applicants.
 - One snapshot, no recovery dates, and no marketing-channel field.
+- **Hindsight:** the development outcomes were complete only in 2019. A lender in January 2014 or January 2017 did not have them yet. So these are tests on later loans, not a replay of what a lender could do at that time.
+- Rejecting loans also removes their interest. We always show the cash return next to the loss.
 - Results show association, not cause.
 
 ## 9. Changes
-None.
+- December 28, 2026, before the data was opened: added the hindsight limit and the interest limit. No pass mark changed.
