@@ -13,15 +13,15 @@ SELECT c.id, c.co_date, c.rr > 0.25 AS high,
   date_diff('month', c.co_date, CAST(try_strptime('01-'||r.settlement_date, '%d-%b-%Y') AS DATE)) AS settle_lag
 FROM charged_off c JOIN raw r ON r.id = CAST(c.id AS VARCHAR) WHERE c.part <> 'unused' ORDER BY 1;
 
--- dashboard cubes: counts and dollars only, no loan-level rows
+-- dashboard cubes: counts and dollars only, no loan-level rows. Exact decimals, so that each run gives the same file
 CREATE OR REPLACE TABLE dash_month AS
-SELECT strftime(issue_d, '%Y-%m') AS m, term, grade AS g, count(*) AS n, round(sum(funded)) AS f, round(sum(funded * int_rate)) AS fr,
-  CASE WHEN min(date_diff('month', issue_d, getvariable('snapshot'))) >= 12 THEN round(sum(CASE WHEN is_co AND co_mob <= 12 THEN balance ELSE 0 END)) END AS l12
+SELECT strftime(issue_d, '%Y-%m') AS m, term, grade AS g, count(*) AS n, round(sum(funded::DECIMAL(18,2))) AS f, round(sum((funded * int_rate)::DECIMAL(18,2))) AS fr,
+  CASE WHEN min(date_diff('month', issue_d, getvariable('snapshot'))) >= 12 THEN round(sum(CASE WHEN is_co AND co_mob <= 12 THEN balance::DECIMAL(18,2) ELSE 0 END)) END AS l12
 FROM loans WHERE in_pop GROUP BY ALL ORDER BY ALL;
 CREATE OR REPLACE TABLE dash_age AS
 WITH c AS (SELECT year(issue_d) AS y, term, grade AS g, co_mob, is_co, balance, funded FROM loans WHERE in_pop),
-b AS (SELECT y, term, g, sum(funded) AS f FROM c GROUP BY ALL),
+b AS (SELECT y, term, g, sum(funded::DECIMAL(18,2)) AS f FROM c GROUP BY ALL),
 a AS (SELECT unnest(range(0, 61, 3)) AS mob)
-SELECT b.y, b.term, b.g, a.mob, round(b.f) AS f, round(coalesce(sum(c.balance) FILTER (c.is_co AND c.co_mob <= a.mob), 0)) AS l
+SELECT b.y, b.term, b.g, a.mob, round(b.f) AS f, round(coalesce(sum(c.balance::DECIMAL(18,2)) FILTER (c.is_co AND c.co_mob <= a.mob), 0)) AS l
 FROM b JOIN a ON a.mob <= least(b.term + 6, date_diff('month', make_date(b.y::BIGINT, 12, 1), getvariable('snapshot')))
 JOIN c ON c.y = b.y AND c.term = b.term AND c.g = b.g GROUP BY b.y, b.term, b.g, a.mob, b.f ORDER BY ALL;
